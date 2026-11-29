@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ember Grove Clash — a two-player fighting game</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="stage">
+  <div class="canvas-wrap">
+    <canvas id="game" width="1280" height="720"></canvas>
+    <div id="title-overlay" class="overlay">
+      <h1>EMBER GROVE CLASH</h1>
+      <p class="tagline">Rook the Fox Brawler vs Sable the Heron Swordsman</p>
+      <p class="tagline small">Two fighters. One grove. Best of three rounds.</p>
+      <button id="start-btn" class="big-btn">Start the fight</button>
+      <p class="hint">or press any key — P1 uses A/D/W/S + F/G/H, P2 uses arrows + K/L/;</p>
+    </div>
+  </div>
+  <div class="controls">
+    <div class="pad" id="pad-p1">
+      <span class="pad-label">P1 · Rook</span>
+      <button data-player="p1" data-action="left">◀</button>
+      <button data-player="p1" data-action="right">▶</button>
+      <button data-player="p1" data-action="jump">Jump</button>
+      <button data-player="p1" data-action="block">Block</button>
+      <button data-player="p1" data-action="punch">Punch</button>
+      <button data-player="p1" data-action="kick">Kick</button>
+      <button data-player="p1" data-action="special">Special</button>
+    </div>
+    <div class="mid">
+      <button id="cpu-btn" class="small-btn">P2: CPU</button>
+      <button id="mute-btn" class="small-btn">Sound: on</button>
+      <button id="rematch-btn" class="small-btn" hidden>Rematch (R)</button>
+      <span id="cpu-tag" class="cpu-tag"></span>
+    </div>
+    <div class="pad" id="pad-p2">
+      <span class="pad-label">P2 · Sable</span>
+      <button data-player="p2" data-action="left">◀</button>
+      <button data-player="p2" data-action="right">▶</button>
+      <button data-player="p2" data-action="jump">Jump</button>
+      <button data-player="p2" data-action="block">Block</button>
+      <button data-player="p2" data-action="punch">Punch</button>
+      <button data-player="p2" data-action="kick">Kick</button>
+      <button data-player="p2" data-action="special">Special</button>
+    </div>
+  </div>
+  <details class="help">
+    <summary>How to play</summary>
+    <div class="help-cols">
+      <div>
+        <h3>Player 1 — Rook, the Fox Brawler</h3>
+        <p>A / D move · W jump · S block · F punch (fast, short) · G kick (longer, harder) · H special (50 meter, big lunge)</p>
+      </div>
+      <div>
+        <h3>Player 2 — Sable, the Heron Swordsman</h3>
+        <p>← / → move · ↑ jump · ↓ block · K punch · L kick · ; special (50 meter, reed-blade rush)</p>
+      </div>
+    </div>
+    <p>First to win 2 rounds takes the match. Blocking stops most damage (1 chip). Landing hits builds meter; a full half-bar unlocks your special. R rematches, C toggles a CPU opponent for Player 2, M mutes. The on-screen pads work with mouse or touch.</p>
+  </details>
+</main>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
