@@ -14,6 +14,15 @@ canvas { width: 100%; height: auto; display: block; background: #2b1d4e; }
   background: rgba(20, 10, 30, 0.55); line-height: 1.4; text-align: center;
 }
 .overlay[hidden] { display: none; }
+/* Winner overlay: transparent, only the button shows, pinned near the bottom. */
+.overlay-clear {
+  background: transparent;
+  justify-content: flex-end;
+  padding-bottom: 64px;
+  pointer-events: none;
+}
+.overlay-clear .big-btn { pointer-events: auto; }
+.overlay-clear .hint { text-shadow: 0 2px 6px rgba(0,0,0,0.8); }
 .overlay h1 {
   margin: 0; font-size: 64px; letter-spacing: 4px; color: #ffd23e;
   text-shadow: 0 4px 0 #a34a12, 0 8px 24px rgba(0, 0, 0, 0.6);
@@ -27,16 +36,26 @@ canvas { width: 100%; height: auto; display: block; background: #2b1d4e; }
 }
 .big-btn:hover { background: #ffe14d; }
 .controls {
-  display: flex; gap: 12px; align-items: center; justify-content: space-between;
-  padding: 10px 12px; background: #241a33; flex-wrap: wrap;
+  display: flex; gap: 8px; align-items: center; justify-content: space-between;
+  padding: 10px 12px; background: #241a33; flex-wrap: nowrap;
 }
-.pad { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-.pad-label { font-weight: 700; color: #ffd23e; margin-right: 4px; }
+.pad { display: flex; gap: 5px; align-items: center; flex-wrap: nowrap; }
+.pad-label { font-weight: 700; color: #ffd23e; margin-right: 2px; white-space: nowrap; }
 .pad button {
-  padding: 8px 12px; font-size: 14px; font-weight: 600; cursor: pointer;
+  padding: 7px 9px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
   color: #f4ead8; background: #3a2a55; border: 1px solid #6b558f; border-radius: 8px;
 }
 .pad button:active { background: #ffd23e; color: #241505; }
+/* Special button glows gold the moment the meter can pay for it. */
+.pad button.ready {
+  background: #ffd23e; color: #241505; border-color: #ffe14d;
+  box-shadow: 0 0 12px rgba(255, 210, 62, 0.8);
+  animation: readyPulse 0.9s ease-in-out infinite alternate;
+}
+@keyframes readyPulse {
+  from { box-shadow: 0 0 6px rgba(255, 210, 62, 0.5); }
+  to { box-shadow: 0 0 16px rgba(255, 210, 62, 0.95); }
+}
 .mid { display: flex; gap: 8px; align-items: center; }
 .small-btn {
   padding: 8px 12px; font-size: 14px; cursor: pointer;

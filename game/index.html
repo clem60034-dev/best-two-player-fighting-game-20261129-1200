@@ -17,6 +17,10 @@
       <button id="start-btn" class="big-btn">Start the fight</button>
       <p class="hint">or press any key — P1 uses A/D/W/S + F/G/H, P2 uses arrows + K/L/;</p>
     </div>
+    <div id="winner-overlay" class="overlay overlay-clear" hidden>
+      <button id="rematch-btn2" class="big-btn">Fight again</button>
+      <p class="hint">or press R</p>
+    </div>
   </div>
   <div class="controls">
     <div class="pad" id="pad-p1">
@@ -58,7 +62,7 @@
         <p>← / → move · ↑ jump · ↓ block · K punch · L kick · ; special (50 meter, reed-blade rush)</p>
       </div>
     </div>
-    <p>First to win 2 rounds takes the match. Blocking stops most damage (1 chip). Landing hits builds meter; a full half-bar unlocks your special. R rematches, C toggles a CPU opponent for Player 2, M mutes. The on-screen pads work with mouse or touch.</p>
+    <p>First to win 2 rounds takes the match. Blocking stops most damage (1 chip). Landing hits builds meter; a full half-bar unlocks your special. Chain hits quickly to build a combo — every hit past the first adds bonus meter. The wooden platform in the middle is yours: jump through it from below, stand on it, and dive off with air attacks — press jump twice for a double jump. The CPU gets faster and bolder every round. P pauses, R rematches, C toggles a CPU opponent for Player 2, M mutes. The on-screen pads work with mouse or touch.</p>
   </details>
 </main>
 <script type="module" src="src/main.js"></script>
