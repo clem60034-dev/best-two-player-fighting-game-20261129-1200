@@ -1,7 +1,7 @@
 // Ember Grove Clash — everything the eye sees, drawn on one canvas.
 // One file, one job: arena, fighters, sparks, HUD and announcements.
 
-import { GROUND_Y, MAX_HP, MAX_METER, VIEW_H, VIEW_W } from './config.js';
+import { FIGHTER_SCALE, GROUND_Y, MAX_HP, MAX_METER, PLATFORM, VIEW_H, VIEW_W } from './config.js';
 
 function rr(ctx, x, y, w, h, r) {
   ctx.beginPath();
@@ -35,6 +35,22 @@ export class Renderer {
     this.drawParticles(game);
     this.drawHud(game);
     this.drawAnnouncement(game);
+    // KO impact flash and the pause veil sit above everything.
+    if (game.flash > 0) {
+      ctx.fillStyle = `rgba(255,255,255,${(game.flash * 0.55).toFixed(3)})`;
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    }
+    if (game.paused) {
+      ctx.fillStyle = 'rgba(20,10,30,0.72)';
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+      ctx.fillStyle = '#ffd23e';
+      ctx.font = 'bold 64px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('PAUSED', 640, 330);
+      ctx.fillStyle = '#fff';
+      ctx.font = '22px system-ui, sans-serif';
+      ctx.fillText('Press P to resume', 640, 380);
+    }
     ctx.restore();
   }
 
@@ -48,7 +64,21 @@ export class Renderer {
     sky.addColorStop(1, '#f7b267');
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, VIEW_W, GROUND_Y + 4);
-    // Low sun and drifting clouds.
+    // Low sun with slow rays, and clouds that drift across the sky.
+    ctx.save();
+    ctx.translate(640, 300);
+    ctx.fillStyle = 'rgba(255, 214, 140, 0.18)';
+    for (let i = 0; i < 8; i++) {
+      ctx.rotate(Math.PI / 4);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(96, -14);
+      ctx.lineTo(150, 0);
+      ctx.lineTo(96, 14);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
     ctx.fillStyle = '#ffd98a';
     ctx.beginPath();
     ctx.arc(640, 300, 64, 0, Math.PI * 2);
@@ -59,11 +89,23 @@ export class Renderer {
     ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.16)';
     for (const [cx, cy, s] of [[220, 120, 1], [980, 90, 1.3], [520, 170, 0.8]]) {
+      // Drift with the game clock, wrapping around the screen.
+      const drift = ((cx + game.tick * 0.12) % (VIEW_W + 240)) - 120;
       ctx.beginPath();
-      ctx.ellipse(cx, cy, 90 * s, 20 * s, 0, 0, Math.PI * 2);
+      ctx.ellipse(drift, cy, 90 * s, 20 * s, 0, 0, Math.PI * 2);
+      ctx.ellipse(drift + 52 * s, cy + 8, 55 * s, 15 * s, 0, 0, Math.PI * 2);
       ctx.fill();
     }
-    // Distant hills, pine line and stone floor.
+    // Two layers of distant hills for depth.
+    ctx.fillStyle = '#5d3568';
+    ctx.beginPath();
+    ctx.moveTo(0, 430);
+    ctx.quadraticCurveTo(360, 350, 700, 420);
+    ctx.quadraticCurveTo(1020, 480, 1280, 400);
+    ctx.lineTo(1280, GROUND_Y);
+    ctx.lineTo(0, GROUND_Y);
+    ctx.closePath();
+    ctx.fill();
     ctx.fillStyle = '#4a2b5e';
     ctx.beginPath();
     ctx.moveTo(0, 470);
@@ -100,8 +142,53 @@ export class Renderer {
     ctx.moveTo(0, GROUND_Y + 46);
     ctx.lineTo(VIEW_W, GROUND_Y + 46);
     ctx.stroke();
-    // Torches at both ends.
+    // Grass tufts and stones along the floor edge.
+    ctx.strokeStyle = '#6f8f4f';
+    ctx.lineWidth = 2;
+    for (let x = 60; x < VIEW_W; x += 130) {
+      const gx = x + ((x * 13) % 50);
+      ctx.beginPath();
+      ctx.moveTo(gx, GROUND_Y);
+      ctx.lineTo(gx - 5, GROUND_Y - 12);
+      ctx.moveTo(gx + 4, GROUND_Y);
+      ctx.lineTo(gx + 8, GROUND_Y - 10);
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    for (const [sx, sy, sr] of [[300, 640, 7], [760, 668, 9], [1050, 640, 6], [150, 678, 8]]) {
+      ctx.beginPath();
+      ctx.ellipse(sx, sy, sr, sr * 0.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // The mid-arena platform: vines from above, a mossy wooden plank.
+    ctx.strokeStyle = '#5d8f4f';
+    ctx.lineWidth = 3;
+    for (const vx of [PLATFORM.x + 30, PLATFORM.x + PLATFORM.w - 30]) {
+      ctx.beginPath();
+      ctx.moveTo(vx, 0);
+      ctx.quadraticCurveTo(vx + 12, PLATFORM.y / 2, vx, PLATFORM.y);
+      ctx.stroke();
+    }
+    const plank = ctx.createLinearGradient(0, PLATFORM.y, 0, PLATFORM.y + PLATFORM.h);
+    plank.addColorStop(0, '#a9805a');
+    plank.addColorStop(1, '#6f4e2e');
+    ctx.fillStyle = plank;
+    rr(ctx, PLATFORM.x, PLATFORM.y, PLATFORM.w, PLATFORM.h, 7);
+    ctx.fill();
+    ctx.fillStyle = '#6f8f4f';
+    rr(ctx, PLATFORM.x + 4, PLATFORM.y - 2, PLATFORM.w - 8, 6, 3);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.beginPath();
+    ctx.ellipse(PLATFORM.x + PLATFORM.w / 2, PLATFORM.y + PLATFORM.h + 6, 90, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Torches at both ends, with a warm glow.
     for (const tx of [96, 1184]) {
+      const glow = ctx.createRadialGradient(tx, GROUND_Y - 74, 4, tx, GROUND_Y - 74, 64);
+      glow.addColorStop(0, 'rgba(255, 180, 80, 0.45)');
+      glow.addColorStop(1, 'rgba(255, 180, 80, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(tx - 64, GROUND_Y - 138, 128, 128);
       ctx.fillStyle = '#3a2a1c';
       ctx.fillRect(tx - 4, GROUND_Y - 64, 8, 64);
       const flick = 8 + Math.sin(game.tick * 0.25 + tx) * 3;
@@ -114,15 +201,8 @@ export class Renderer {
       ctx.ellipse(tx, GROUND_Y - 70, 5, 8 + flick * 0.3, 0, 0, Math.PI * 2);
       ctx.fill();
     }
-    // Range markers on the floor: faint arcs showing punch / kick reach.
-    ctx.strokeStyle = 'rgba(255,255,255,0.10)';
-    ctx.setLineDash([6, 8]);
-    for (const f of [game.p1, game.p2]) {
-      ctx.beginPath();
-      ctx.arc(f.x, GROUND_Y + 4, 112, Math.PI, 0);
-      ctx.stroke();
-    }
-    ctx.setLineDash([]);
+    // Ambient embers drift through the grove, behind the fighters.
+    if (game.particles && game.particles.drawEmbers) game.particles.drawEmbers(ctx);
   }
 
   drawFighter(f, game) {
@@ -130,22 +210,31 @@ export class Renderer {
     const def = f.def;
     const bob = f.state === 'idle' ? Math.sin(f.idlePhase) * 3 : 0;
     const walkBob = f.state === 'walk' ? Math.abs(Math.sin(f.walkPhase)) * 4 : 0;
-    const top = f.y - f.height - bob - walkBob;
+    // A match winner cheers with a bigger bounce.
+    const winBob = f.state === 'win' ? Math.abs(Math.sin(game.tick * 0.12)) * 8 : 0;
+    const top = f.y - f.height - bob - walkBob - winBob;
     const cx = f.x;
-    // Shadow.
+    // Shadow shrinks as the fighter leaves the floor underfoot.
+    const airH = Math.max(0, f.groundY - f.y);
+    const shScale = Math.max(0.45, 1 - airH / 260);
     ctx.fillStyle = 'rgba(0,0,0,0.35)';
     ctx.beginPath();
-    ctx.ellipse(cx, GROUND_Y + 12, 46, 9, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, f.groundY + 12, 46 * shScale, 9 * shScale, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.save();
-    ctx.translate(cx, top);
-    ctx.scale(f.facing, 1);
     if (f.state === 'ko') {
-      ctx.rotate(1.35);
-      ctx.translate(0, 26);
-    } else if (f.state === 'hit') {
-      ctx.rotate(-0.12 * f.facing);
+      // Fall around the feet, not the head: the loser ends up lying on the floor.
+      ctx.translate(cx, f.y);
+      ctx.rotate(f.facing * 1.5);
+      ctx.scale(f.facing * FIGHTER_SCALE, FIGHTER_SCALE);
+      ctx.translate(0, -f.height / FIGHTER_SCALE);
+    } else {
+      ctx.translate(cx, top);
+      ctx.scale(f.facing * FIGHTER_SCALE, FIGHTER_SCALE);
+      if (f.state === 'hit') ctx.rotate(-0.12 * f.facing);
     }
+    // Hit flash: the victim flares bright for a few frames after a clean hit.
+    if (f.state === 'hit' && f.hitTimer > 4) ctx.filter = 'brightness(1.9) saturate(0.6)';
     if (def.id === 'fox') this.drawFox(f, game);
     else this.drawHeron(f, game);
     ctx.restore();
@@ -382,32 +471,7 @@ export class Renderer {
   }
 
   drawParticles(game) {
-    const { ctx } = this;
-    for (const p of game.particles) {
-      const a = Math.max(0, p.life / p.maxLife);
-      ctx.globalAlpha = a;
-      if (p.kind === 'spark') {
-        ctx.fillStyle = p.color;
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.rot);
-        ctx.fillRect(-p.size / 2, -2, p.size, 4);
-        ctx.fillRect(-2, -p.size / 2, 4, p.size);
-        ctx.restore();
-      } else if (p.kind === 'ring') {
-        ctx.strokeStyle = p.color;
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size * (1 - a) + 6, 0, Math.PI * 2);
-        ctx.stroke();
-      } else {
-        ctx.fillStyle = p.color;
-        ctx.font = `bold ${p.size}px system-ui, sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.fillText(p.text, p.x, p.y);
-      }
-    }
-    ctx.globalAlpha = 1;
+    if (game.particles && game.particles.drawFx) game.particles.drawFx(this.ctx);
   }
 
   drawHud(game) {
@@ -416,15 +480,20 @@ export class Renderer {
     ctx.textBaseline = 'alphabetic';
     this.healthBar(game.p1, 48, 28, false);
     this.healthBar(game.p2, VIEW_W - 48, 28, true);
-    // Timer.
+    // Combo callouts under each health bar.
+    this.comboCallout(game, game.p1, 48, false);
+    this.comboCallout(game, game.p2, VIEW_W - 48, true);
+    // Timer, pulsing red when it runs low.
+    const lowTime = game.state === 'fight' && game.timer <= 10;
+    const timerR = lowTime ? 34 + Math.sin(game.tick * 0.3) * 3 : 34;
     ctx.fillStyle = '#1c1428';
     ctx.beginPath();
-    ctx.arc(640, 52, 34, 0, Math.PI * 2);
+    ctx.arc(640, 52, timerR, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#ffd23e';
+    ctx.strokeStyle = lowTime ? '#ff5a3c' : '#ffd23e';
     ctx.lineWidth = 3;
     ctx.stroke();
-    ctx.fillStyle = '#fff';
+    ctx.fillStyle = lowTime ? '#ff8a70' : '#fff';
     ctx.font = 'bold 30px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(String(Math.max(0, Math.ceil(game.timer))), 640, 62);
@@ -441,7 +510,21 @@ export class Renderer {
     ctx.fillStyle = 'rgba(255,255,255,0.85)';
     ctx.font = '14px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('P1: A/D move · W jump · S block · F punch · G kick · H special      P2: ←/→ move · ↑ jump · ↓ block · K punch · L kick · ; special', 640, VIEW_H - 12);
+    ctx.fillText('P1: A/D move · W jump (×2) · S block · F punch · G kick · H special      P2: ←/→ move · ↑ jump (×2) · ↓ block · K punch · L kick · ; special', 640, VIEW_H - 12);
+  }
+
+  comboCallout(game, f, x, right) {
+    const { ctx } = this;
+    const key = f === game.p1 ? 'p1' : 'p2';
+    const c = game.combo && game.combo[key];
+    if (!c || c.count < 2) return;
+    ctx.font = 'bold 22px system-ui, sans-serif';
+    ctx.textAlign = right ? 'right' : 'left';
+    ctx.fillStyle = '#ffd23e';
+    ctx.shadowColor = 'rgba(0,0,0,0.7)';
+    ctx.shadowBlur = 8;
+    ctx.fillText(`${c.count} HITS!`, right ? x : x, 138);
+    ctx.shadowBlur = 0;
   }
 
   healthBar(f, x, y, right) {
@@ -455,6 +538,15 @@ export class Renderer {
     ctx.fillStyle = '#3a1520';
     rr(ctx, bx, y, w, h, 4);
     ctx.fill();
+    // Ghost bar: white damage that drains a beat after the real bar.
+    const ghostFrac = Math.max(0, (f.displayHp ?? f.hp) / MAX_HP);
+    const gw = Math.max(0, (w - 4) * ghostFrac);
+    if (gw > 0) {
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      if (right) rr(ctx, bx + w - 2 - gw, y + 2, gw, h - 4, 3);
+      else rr(ctx, bx + 2, y + 2, gw, h - 4, 3);
+      ctx.fill();
+    }
     const frac = Math.max(0, f.hp / MAX_HP);
     const grad = ctx.createLinearGradient(bx, 0, bx + w, 0);
     grad.addColorStop(0, '#ffe14d');
@@ -491,16 +583,22 @@ export class Renderer {
     rr(ctx, bx, y, w, h, 4);
     ctx.fill();
     const frac = f.meter / MAX_METER;
-    ctx.fillStyle = frac >= 0.5 ? '#7fe3c3' : '#4d9db8';
+    const ready = f.meter >= 50;
+    ctx.fillStyle = ready ? '#ffd23e' : (frac >= 0.5 ? '#7fe3c3' : '#4d9db8');
     if (frac > 0) {
+      if (ready) {
+        ctx.shadowColor = 'rgba(255, 210, 62, 0.9)';
+        ctx.shadowBlur = 10 + Math.sin(Date.now() / 120) * 4;
+      }
       if (right) rr(ctx, bx + w - frac * w, y, frac * w, h, 4);
       else rr(ctx, bx, y, frac * w, h, 4);
       ctx.fill();
+      ctx.shadowBlur = 0;
     }
-    ctx.fillStyle = 'rgba(255,255,255,0.8)';
-    ctx.font = '11px system-ui, sans-serif';
+    ctx.fillStyle = ready ? '#ffd23e' : 'rgba(255,255,255,0.8)';
+    ctx.font = ready ? 'bold 12px system-ui, sans-serif' : '11px system-ui, sans-serif';
     ctx.textAlign = right ? 'right' : 'left';
-    ctx.fillText(f.meter >= 50 ? 'SPECIAL READY' : 'METER', right ? bx + w : bx, y + h + 12);
+    ctx.fillText(ready ? 'SPECIAL READY!' : 'METER', right ? bx + w : bx, y + h + 12);
   }
 
   roundPips(f, x, y) {

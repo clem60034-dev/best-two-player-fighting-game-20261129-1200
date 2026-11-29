@@ -32,6 +32,7 @@ export class Input {
     this.onRematch = null;
     this.onToggleCpu = null;
     this.onToggleMute = null;
+    this.onTogglePause = null;
     window.addEventListener('keydown', (e) => {
       if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) e.preventDefault();
       if (!e.repeat) {
@@ -42,6 +43,7 @@ export class Input {
       if (e.code === 'KeyR' && this.onRematch) this.onRematch();
       if (e.code === 'KeyC' && this.onToggleCpu) this.onToggleCpu();
       if (e.code === 'KeyM' && this.onToggleMute) this.onToggleMute();
+      if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat && this.onTogglePause) this.onTogglePause();
     });
     window.addEventListener('keyup', (e) => this.down.delete(e.code));
     window.addEventListener('blur', () => {

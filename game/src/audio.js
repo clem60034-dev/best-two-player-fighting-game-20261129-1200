@@ -76,6 +76,23 @@ export class SoundBank {
     this.tone(140, 0.4, 'sawtooth', 0.3, 50);
   }
 
+  // UI click for buttons, and a rising blip that climbs with the combo count.
+  click() { this.tone(740, 0.06, 'triangle', 0.35, 980); }
+  comboBlip(n) {
+    const f = 620 + Math.min(n, 8) * 90;
+    this.tone(f, 0.12, 'triangle', 0.4, f * 1.4);
+    setTimeout(() => this.tone(f * 1.5, 0.1, 'triangle', 0.3), 60);
+  }
+
+  // Little rising arpeggio for a match win.
+  fanfare() {
+    if (!this.ctx || this.muted) return;
+    const notes = [523, 659, 784, 1047, 1319, 1568];
+    notes.forEach((f, i) => {
+      setTimeout(() => this.tone(f, 0.3, 'triangle', 0.45), i * 120);
+    });
+  }
+
   jingle() {
     if (!this.ctx || this.muted) return;
     const notes = [523, 659, 784, 1047, 784, 1047];
